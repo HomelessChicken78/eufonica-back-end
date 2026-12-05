@@ -27,6 +27,12 @@ spring:
                   - "*"
                 allowCredentials: true
           routes:
+            - id: cors-preflight
+              uri: no://op
+              predicates:
+                - Method=OPTIONS
+              order: -1
+
             # Auth Service Routes
             - id: auth-service-artist-requests
               uri: ${AUTH_SERVICE}
