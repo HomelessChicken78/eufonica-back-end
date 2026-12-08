@@ -157,4 +157,20 @@ public class LikeServiceImpl implements LikeService {
                 new SongUnlikedEvent(songId)
         );
     }
+
+    @Override
+    public Set<UUID> checkLikedSongs(Set<UUID> songIds) {
+        AppUser appUser = currentUser.getCurrentUser();
+
+        Set<Song> foundSongs = songIds
+                .stream()
+                .map(this::findSongOrElseThrow)
+                .collect(Collectors.toSet());
+
+        return foundSongs
+                .stream()
+                .filter((s) -> songLikeRepository.existsBySongAndUser(s, appUser))
+                .map(Song::getId)
+                .collect(Collectors.toSet());
+    }
 }

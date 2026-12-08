@@ -64,4 +64,14 @@ public interface LikeService {
      * @throws NotFoundException if the song doesn't exist
      */
     void unlikeSong(UUID songId);
+
+    /**
+     * Checks which of the specified songs are liked by the current caller.
+     *
+     * @param songIds the ids of the songs to check
+     *
+     * @return A set containing the ids of the songs liked by the current caller
+     * @throws NotFoundException ìf one of the songs doesn't exist
+     */
+    Set<UUID> checkLikedSongs(Set<UUID> songIds);
 }
