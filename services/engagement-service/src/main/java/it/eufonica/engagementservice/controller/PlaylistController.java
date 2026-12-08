@@ -123,8 +123,6 @@ public class PlaylistController {
             @ApiResponse(responseCode = "200", description = "Playlist found."),
             @ApiResponse(responseCode = "400", description = "pageNumber or pageSize is less than 1 (reason: INVALID_PAGINATION_PARAMETER).",
                     content = @Content(schema = @Schema(implementation = GeneralErrorResponseDTO.class))),
-            @ApiResponse(responseCode = "401", description = "No authenticated subject could be identified (reason: UNAUTHENTICATED).",
-                    content = @Content(schema = @Schema(implementation = GeneralErrorResponseDTO.class))),
             @ApiResponse(responseCode = "404", description = "The playlist does not exist, or is PRIVATE and the caller is not its owner (hidden from non-owners, reason: RESOURCE_NOT_FOUND).",
                     content = @Content(schema = @Schema(implementation = GeneralErrorResponseDTO.class)))
     })
