@@ -14,6 +14,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 @Component @RequiredArgsConstructor @Slf4j
 public class CurrentCallerProvider {
@@ -40,6 +41,28 @@ public class CurrentCallerProvider {
     }
 
     /**
+     * Extracts the subject (sub) claim from the current request, if present.
+     * This typically represents the unique identifier assigned to the user by the identity provider.
+     *
+     * <p>Unlike {@link #getSub()}, this method does not throw when the gateway did not forward
+     * a subject: it is meant for endpoints that can be accessed both by authenticated and
+     * anonymous callers.
+     *
+     * @return an {@link Optional} containing the subject string, or empty if the caller
+     * is anonymous (no {@code X-User-Sub} header was forwarded by the gateway)
+     */
+    public Optional<String> findSub() {
+        String sub = getCurrentRequest().getHeader(USER_SUB);
+
+        if (sub == null || sub.isBlank())
+            return Optional.empty();
+
+        log.trace("Retrieved sub from the current security context. sub={}", sub);
+
+        return Optional.of(sub);
+    }
+
+    /**
      * Extracts the subject (sub) claim from the current request.
      * This typically represents the unique identifier assigned to the user by the identity provider.
      *
@@ -47,14 +70,8 @@ public class CurrentCallerProvider {
      * @throws UnauthorizedException if the gateway did not forward a subject
      */
     public String getSub() {
-        String sub = getCurrentRequest().getHeader(USER_SUB);
-
-        if (sub == null || sub.isBlank())
-            throw new UnauthorizedException(HttpStatus.UNAUTHORIZED.getReasonPhrase(), CommonErrorReason.UNAUTHENTICATED);
-
-        log.trace("Retrieved sub from the current security context. sub={}", sub);
-
-        return sub;
+        return findSub()
+                .orElseThrow(() -> new UnauthorizedException(HttpStatus.UNAUTHORIZED.getReasonPhrase(), CommonErrorReason.UNAUTHENTICATED));
     }
 
     /**
