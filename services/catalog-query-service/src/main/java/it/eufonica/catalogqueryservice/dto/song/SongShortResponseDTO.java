@@ -17,5 +17,7 @@ public class SongShortResponseDTO {
 
     private Integer amountListens = 0;
 
+    private Integer amountLikes = 0;
+
     private UUID artistOwnerId;
 }
