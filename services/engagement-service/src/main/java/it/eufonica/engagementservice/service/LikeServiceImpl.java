@@ -17,7 +17,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service @Transactional
 @RequiredArgsConstructor @Slf4j
@@ -91,6 +93,26 @@ public class LikeServiceImpl implements LikeService {
 
         found.setAmountLikes(found.getAmountLikes() - 1);
         playlistRepository.save(found);
+    }
+
+    @Override
+    public Set<UUID> checkPlaylistLikes(Set<UUID> playlistIds) {
+        AppUser appUser = currentUser.getCurrentUser();
+
+        Set<Playlist> foundPlaylists = playlistIds
+                .stream()
+                .map(id -> {
+                    Playlist found = playlistService.findOrElseThrow(id);
+                    playlistAccessGuard.requireViewable(found);
+                    return found;
+                })
+                .collect(Collectors.toSet());
+
+        return foundPlaylists
+                .stream()
+                .filter((p) -> playlistLikeRepository.existsByUserAndPlaylist(appUser, p))
+                .map(Playlist::getId)
+                .collect(Collectors.toSet());
     }
 
     @Override

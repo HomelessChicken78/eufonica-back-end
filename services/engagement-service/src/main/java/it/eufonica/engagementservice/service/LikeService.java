@@ -2,6 +2,7 @@ package it.eufonica.engagementservice.service;
 
 import it.eufonica.exception.client.NotFoundException;
 
+import java.util.Set;
 import java.util.UUID;
 
 public interface LikeService {
@@ -25,10 +26,22 @@ public interface LikeService {
      * <p>If the caller has not liked the playlist, this is a no-op.
      *
      * @param playlistId the id of the playlist to unlike
+     *
      * @throws NotFoundException if either the playlist does not exist, or the caller is not
      * the playlist owner and the playlist is {@code PRIVATE}
      */
     void unlikePlaylist(UUID playlistId);
+
+    /**
+     * Checks which of the specified playlists are liked by the current caller.
+     *
+     * @param playlistIds the ids of the playlists to check
+     *
+     * @return A set containing the ids of the playlists liked by the current caller
+     * @throws NotFoundException if one of the playlists doesn't exist, or is {@code PRIVATE}
+     * and the caller is not its owner
+     */
+    Set<UUID> checkPlaylistLikes(Set<UUID> playlistIds);
 
     /**
      * Likes a song on behalf of the song corresponding to the current caller

@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Set;
 import java.util.UUID;
 
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
@@ -167,5 +168,19 @@ public class PlaylistController {
     public void unlike(@PathVariable UUID playlistId) {
         likeService.unlikePlaylist(playlistId);
         log.debug("Unliking playlist with id={}.", playlistId);
+    }
+
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Like status for the given playlists."),
+            @ApiResponse(responseCode = "401", description = "No authenticated subject could be identified (reason: UNAUTHENTICATED).",
+                    content = @Content(schema = @Schema(implementation = GeneralErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "One of the given playlists does not exist, or is PRIVATE and the caller is not its owner (hidden from non-owners, reason: RESOURCE_NOT_FOUND).",
+                    content = @Content(schema = @Schema(implementation = GeneralErrorResponseDTO.class)))
+    })
+    @PostMapping(path = "/likes/check", produces = APPLICATION_JSON_VALUE)
+    public Set<UUID> checkPlaylistLikes(@RequestBody Set<UUID> playlistIds) {
+        Set<UUID> likedPlaylistIds = likeService.checkPlaylistLikes(playlistIds);
+        log.debug("Checked playlist likes for {} playlists, {} are liked.", playlistIds.size(), likedPlaylistIds.size());
+        return likedPlaylistIds;
     }
 }
