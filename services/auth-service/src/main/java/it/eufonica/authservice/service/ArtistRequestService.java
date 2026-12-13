@@ -20,6 +20,18 @@ public interface ArtistRequestService {
     ArtistRequest findByIdOrThrow(UUID id);
 
     /**
+     * Checks whether the caller has an artist request with the
+     * requested {@code status}
+     *
+     * @param status the status to check
+     * @return <ul>
+     *     <li>{@code true} if the caller has an artist request with the given {@code status}</li>
+     *     <li>{@code false} otherwise</li>
+     * </ul>
+     */
+    boolean hasStatus(ArtistRequest.RequestStatus status);
+
+    /**
      * Submits a request, on behalf of the currently authenticated user, to become
      * an artist by registering a brand new one.
      *

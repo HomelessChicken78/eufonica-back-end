@@ -165,6 +165,13 @@ public class ArtistRequestServiceImpl implements ArtistRequestService {
     }
 
     @Override
+    public boolean hasStatus(ArtistRequest.RequestStatus status) {
+        AppUser currentUser = userResolver.getCurrentUser();
+
+        return requestRepository.existsByRequestingUserAndStatus(currentUser, status);
+    }
+
+    @Override
     public ArtistRequestFullResponseDTO sendNewArtistRequest(SendNewArtistRequestDTO request) {
         currentCaller.requireUser();
 

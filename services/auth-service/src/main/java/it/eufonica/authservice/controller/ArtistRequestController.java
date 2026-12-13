@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import it.eufonica.authservice.dto.artistrequest.*;
+import it.eufonica.authservice.model.ArtistRequest;
 import it.eufonica.web.dto.PageResponseDTO;
 import it.eufonica.authservice.service.ArtistRequestService;
 import it.eufonica.exception.dto.GeneralErrorResponseDTO;
@@ -22,6 +23,19 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 @RequiredArgsConstructor @Slf4j
 public class ArtistRequestController {
     private final ArtistRequestService requestService;
+
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Returned whether the caller has the requested status."),
+            @ApiResponse(responseCode = "401", description = "No authenticated subject could be identified (reason: UNAUTHENTICATED), " +
+                    "or the authenticated subject has no associated access method (reason: IDENTITY_NOT_RECOGNIZED).",
+                    content = @Content(schema = @Schema(implementation = GeneralErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Caller is not a USER (reason: NOT_AN_USER).",
+                    content = @Content(schema = @Schema(implementation = GeneralErrorResponseDTO.class))),
+    })
+    @GetMapping(path = "/me/status/{status}")
+    public boolean hasStatus(@PathVariable ArtistRequest.RequestStatus status){
+        return requestService.hasStatus(status);
+    }
 
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "New-artist request created."),
