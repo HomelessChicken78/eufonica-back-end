@@ -3,6 +3,7 @@ package it.eufonica.catalogqueryservice.service;
 import it.eufonica.catalogqueryservice.dto.album.AlbumFullResponseDTO;
 import it.eufonica.catalogqueryservice.dto.album.AlbumSearchFiltersDTO;
 import it.eufonica.catalogqueryservice.dto.album.AlbumShortResponseDTO;
+import it.eufonica.catalogqueryservice.security.ArtistAccessGuard;
 import it.eufonica.web.dto.PageResponseDTO;
 import it.eufonica.exception.CommonErrorReason;
 import it.eufonica.exception.client.BadRequestException;
@@ -37,6 +38,7 @@ public class AlbumQueryServiceImpl implements AlbumQueryService {
     private final ArtAlbumRepository artAlbumRepository;
     private final AlbumContainsRepository albumContainsRepository;
     private final AlbumMapper albumMapper;
+    private final ArtistAccessGuard accessGuard;
 
     @Value("${ALBUM_PAGE_MAX_SIZE:50}")
     private Integer maxPageSize;
@@ -99,6 +101,55 @@ public class AlbumQueryServiceImpl implements AlbumQueryService {
         });
     }
 
+    private Specification<AlbumRead> buildSpecification(AlbumSearchFiltersDTO filters, UUID artistId) {
+        return ((root, query, criteriaBuilder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            // Add more predicate depending on if the filter's attributes are null
+            // Name
+            if (filters.getName() != null) {
+                String escapedName = filters.getName()
+                        .replace("\\", "\\\\")
+                        .replace("%", "\\%")
+                        .replace("_", "\\_");
+                predicates.add(
+                        criteriaBuilder.like(criteriaBuilder.lower(root.get("name")),
+                                "%" + escapedName.toLowerCase() + "%", '\\')
+                );
+                log.trace("Added filter name LIKE %{}%.", filters.getName());
+            }
+
+            // Artist id
+            if (artistId != null) {
+                var subquery = query.subquery(Long.class);
+                var artAlbumRoot = subquery.from(ArtAlbumRead.class);
+
+                Predicate artAlbumLinkedToAlbum = criteriaBuilder.equal(artAlbumRoot.get("albumId"), root.get("id"));
+                Predicate artAlbumLinkedToArtist = criteriaBuilder.equal(artAlbumRoot.get("artistId"), artistId);
+
+                subquery.select(criteriaBuilder.literal(1L))
+                        .where(criteriaBuilder.and(artAlbumLinkedToAlbum, artAlbumLinkedToArtist));
+                predicates.add(criteriaBuilder.exists(subquery));
+                log.trace("Added filter artistId = {}.", artistId);
+            }
+
+            // Minimum songs
+            if (filters.getMinSongs() != null && filters.getMinSongs() > 0) {
+                var albumsWithEnoughSongs = query.subquery(UUID.class);
+                var albumContainsRoot = albumsWithEnoughSongs.from(AlbumContainsRead.class);
+
+                albumsWithEnoughSongs.select(albumContainsRoot.get("albumId"))
+                        .groupBy(albumContainsRoot.get("albumId"))
+                        .having(criteriaBuilder.ge(criteriaBuilder.count(albumContainsRoot), (long) filters.getMinSongs()));
+
+                predicates.add(root.get("id").in(albumsWithEnoughSongs));
+                log.trace("Added filter songCount >= {}", filters.getMinSongs());
+            }
+
+            return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+        });
+    }
+
     @Override
     @Cacheable(value = "albums", key = "#albumId")
     public AlbumFullResponseDTO findAlbumById(UUID albumId) {
@@ -136,6 +187,33 @@ public class AlbumQueryServiceImpl implements AlbumQueryService {
         pageSize = pageSize > maxPageSize ? maxPageSize : pageSize;
 
         Specification<AlbumRead> spec = buildSpecification(filters, artistName);
+        Page<AlbumRead> results = albumRepository.findAll(spec, PageRequest.of(pageNumber - 1, pageSize));
+
+        List<AlbumShortResponseDTO> content = results.stream()
+                .map((albumMapper::toShortResponse))
+                .toList();
+
+        return PageResponseDTO.<AlbumShortResponseDTO>builder()
+                .content(content)
+                .currentPage(pageNumber)
+                .totalPages(results.getTotalPages())
+                .totalElements(results.getTotalElements())
+                .pageSize(pageSize)
+                .build();
+    }
+
+    @Override
+    @Cacheable("album-search-own")
+    public PageResponseDTO<AlbumShortResponseDTO> searchOwnAlbums(AlbumSearchFiltersDTO filters, Integer pageNumber, Integer pageSize) {
+        if (pageNumber == null || pageNumber < 1)
+            throw new BadRequestException("pageNumber must be greater than or equal to 1.", CommonErrorReason.INVALID_PAGINATION_PARAMETER);
+        if (pageSize == null || pageSize < 1)
+            throw new BadRequestException("pageSize must be greater than or equal to 1.", CommonErrorReason.INVALID_PAGINATION_PARAMETER);
+        pageSize = pageSize > maxPageSize ? maxPageSize : pageSize;
+
+        UUID artistId = accessGuard.requireArtist();
+
+        Specification<AlbumRead> spec = buildSpecification(filters, artistId);
         Page<AlbumRead> results = albumRepository.findAll(spec, PageRequest.of(pageNumber - 1, pageSize));
 
         List<AlbumShortResponseDTO> content = results.stream()
