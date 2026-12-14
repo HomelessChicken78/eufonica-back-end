@@ -53,4 +53,22 @@ public class AlbumController {
         log.debug("Album searched: found {} results (page {}/{}).", result.getTotalElements(), pageNumber, result.getTotalPages());
         return result;
     }
+
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Albums matching the given filters, paginated."),
+            @ApiResponse(responseCode = "400", description = "minSongs is negative, or pageNumber or pageSize is less than 1 (reason: INVALID_PAGINATION_PARAMETER for the latter two).",
+                    content = @Content(schema = @Schema(oneOf = {ValidationErrorResponseDTO.class, GeneralErrorResponseDTO.class}))),
+            @ApiResponse(responseCode = "403", description = "Caller has no artist affiliation (reason: NOT_AN_ARTIST).",
+                    content = @Content(schema = @Schema(implementation = GeneralErrorResponseDTO.class)))
+    })
+    @GetMapping(path = "/me", produces = APPLICATION_JSON_VALUE)
+    public PageResponseDTO<AlbumShortResponseDTO> searchOwnAlbums(
+            @ModelAttribute @Valid AlbumSearchFiltersDTO filters,
+            @RequestParam(defaultValue = "1") Integer pageNumber,
+            @RequestParam(defaultValue = "${ALBUM_PAGE_DEFAULT_SIZE:10}") Integer pageSize
+    ) {
+        PageResponseDTO<AlbumShortResponseDTO> result = albumQueryService.searchOwnAlbums(filters, pageNumber, pageSize);
+        log.debug("Own albums searched: found {} results (page {}/{}).", result.getTotalElements(), pageNumber, result.getTotalPages());
+        return result;
+    }
 }
