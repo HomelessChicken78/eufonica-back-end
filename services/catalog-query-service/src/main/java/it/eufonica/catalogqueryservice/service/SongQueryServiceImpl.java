@@ -111,6 +111,26 @@ public class SongQueryServiceImpl implements SongQueryService {
                 log.trace("Added filter artistOwnerName LIKE %{}%.", escapedOwnerName.toLowerCase());
             }
 
+            /* Filters songs credited to at least one of the given artist ids, either as owner
+            or as a featured artist. The owner check is a direct IN match on artistOwnerId.
+            For featured artists, a subquery searches SongCreditRead for a credit row matching
+            both the current song and one of the given artist ids; if one exists, EXISTS returns
+            true. The two checks are combined with OR. */
+            if (filters.getArtistIds() != null && !filters.getArtistIds().isEmpty()) {
+                Predicate isOwner = root.get("artistOwnerId").in(filters.getArtistIds());
+
+                var subquery = query.subquery(Long.class);
+                var creditRoot = subquery.from(SongCreditRead.class);
+                Predicate matchedSong = criteriaBuilder.equal(creditRoot.get("songId"), root.get("id"));
+                Predicate matchedArtist = creditRoot.get("artistId").in(filters.getArtistIds());
+                subquery.select(criteriaBuilder.literal(1L))
+                        .where(criteriaBuilder.and(matchedSong, matchedArtist));
+                Predicate isFeatured = criteriaBuilder.exists(subquery);
+
+                predicates.add(criteriaBuilder.or(isOwner, isFeatured));
+                log.trace("Added filter artistIds IN {} (owner or featured).", filters.getArtistIds());
+            }
+
             // Add more predicate depending on if the filter's attributes are null
             // Title
             if (filters.getTitle() != null) {

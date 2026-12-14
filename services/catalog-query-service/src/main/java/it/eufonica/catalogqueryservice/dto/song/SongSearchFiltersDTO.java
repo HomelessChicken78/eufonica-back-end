@@ -5,6 +5,8 @@ import jakarta.validation.constraints.PositiveOrZero;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
 
 @AllArgsConstructor @NoArgsConstructor
 @Getter @Setter @Builder
@@ -14,6 +16,11 @@ public class SongSearchFiltersDTO {
      * Case-insensitive substring match against the song title.
      */
     private String title;
+
+    /**
+     * Exact match: only songs credited to at least one of these artist ids are returned.
+     */
+    private List<UUID> artistIds;
 
     @Builder.Default
     @PositiveOrZero(message = "The minimum duration can't be negative.")
