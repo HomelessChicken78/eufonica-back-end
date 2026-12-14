@@ -16,9 +16,13 @@ import it.eufonica.catalogqueryservice.model.ArtistRead;
 import it.eufonica.catalogqueryservice.repository.AlbumContainsRepository;
 import it.eufonica.catalogqueryservice.repository.AlbumRepository;
 import it.eufonica.catalogqueryservice.repository.ArtAlbumRepository;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
@@ -43,23 +47,46 @@ public class AlbumQueryServiceImpl implements AlbumQueryService {
     @Value("${ALBUM_PAGE_MAX_SIZE:50}")
     private Integer maxPageSize;
 
+    private @NonNull List<Predicate> buildCommonPredicates(
+            AlbumSearchFiltersDTO filters,
+            Root<AlbumRead> root, CriteriaQuery<?> query,
+            CriteriaBuilder criteriaBuilder
+    ) {
+        List<Predicate> predicates = new ArrayList<>();
+
+        // Add more predicate depending on if the filter's attributes are null
+        // Name
+        if (filters.getName() != null) {
+            String escapedName = filters.getName()
+                    .replace("\\", "\\\\")
+                    .replace("%", "\\%")
+                    .replace("_", "\\_");
+            predicates.add(
+                    criteriaBuilder.like(criteriaBuilder.lower(root.get("name")),
+                            "%" + escapedName.toLowerCase() + "%", '\\')
+            );
+            log.trace("Added filter name LIKE %{}%.", filters.getName());
+        }
+
+        // Minimum songs
+        if (filters.getMinSongs() != null && filters.getMinSongs() > 0) {
+            var albumsWithEnoughSongs = query.subquery(UUID.class);
+            var albumContainsRoot = albumsWithEnoughSongs.from(AlbumContainsRead.class);
+
+            albumsWithEnoughSongs.select(albumContainsRoot.get("albumId"))
+                    .groupBy(albumContainsRoot.get("albumId"))
+                    .having(criteriaBuilder.ge(criteriaBuilder.count(albumContainsRoot), (long) filters.getMinSongs()));
+
+            predicates.add(root.get("id").in(albumsWithEnoughSongs));
+            log.trace("Added filter songCount >= {}", filters.getMinSongs());
+        }
+
+        return predicates;
+    }
+
     private Specification<AlbumRead> buildSpecification(AlbumSearchFiltersDTO filters, String artistName) {
         return ((root, query, criteriaBuilder) -> {
-            List<Predicate> predicates = new ArrayList<>();
-
-            // Add more predicate depending on if the filter's attributes are null
-            // Name
-            if (filters.getName() != null) {
-                String escapedName = filters.getName()
-                        .replace("\\", "\\\\")
-                        .replace("%", "\\%")
-                        .replace("_", "\\_");
-                predicates.add(
-                        criteriaBuilder.like(criteriaBuilder.lower(root.get("name")),
-                                "%" + escapedName.toLowerCase() + "%", '\\')
-                );
-                log.trace("Added filter name LIKE %{}%.", filters.getName());
-            }
+            List<Predicate> predicates = buildCommonPredicates(filters, root, query, criteriaBuilder);
 
             // Artist name
             if (artistName != null) {
@@ -84,40 +111,13 @@ public class AlbumQueryServiceImpl implements AlbumQueryService {
                 log.trace("Added filter artistName LIKE %{}%.", escapedArtistName.toLowerCase());
             }
 
-            // Minimum songs
-            if (filters.getMinSongs() != null && filters.getMinSongs() > 0) {
-                var albumsWithEnoughSongs = query.subquery(UUID.class);
-                var albumContainsRoot = albumsWithEnoughSongs.from(AlbumContainsRead.class);
-
-                albumsWithEnoughSongs.select(albumContainsRoot.get("albumId"))
-                        .groupBy(albumContainsRoot.get("albumId"))
-                        .having(criteriaBuilder.ge(criteriaBuilder.count(albumContainsRoot), (long) filters.getMinSongs()));
-
-                predicates.add(root.get("id").in(albumsWithEnoughSongs));
-                log.trace("Added filter songCount >= {}", filters.getMinSongs());
-            }
-
             return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
         });
     }
 
     private Specification<AlbumRead> buildSpecification(AlbumSearchFiltersDTO filters, UUID artistId) {
         return ((root, query, criteriaBuilder) -> {
-            List<Predicate> predicates = new ArrayList<>();
-
-            // Add more predicate depending on if the filter's attributes are null
-            // Name
-            if (filters.getName() != null) {
-                String escapedName = filters.getName()
-                        .replace("\\", "\\\\")
-                        .replace("%", "\\%")
-                        .replace("_", "\\_");
-                predicates.add(
-                        criteriaBuilder.like(criteriaBuilder.lower(root.get("name")),
-                                "%" + escapedName.toLowerCase() + "%", '\\')
-                );
-                log.trace("Added filter name LIKE %{}%.", filters.getName());
-            }
+            List<Predicate> predicates = buildCommonPredicates(filters, root, query, criteriaBuilder);
 
             // Artist id
             if (artistId != null) {
@@ -131,19 +131,6 @@ public class AlbumQueryServiceImpl implements AlbumQueryService {
                         .where(criteriaBuilder.and(artAlbumLinkedToAlbum, artAlbumLinkedToArtist));
                 predicates.add(criteriaBuilder.exists(subquery));
                 log.trace("Added filter artistId = {}.", artistId);
-            }
-
-            // Minimum songs
-            if (filters.getMinSongs() != null && filters.getMinSongs() > 0) {
-                var albumsWithEnoughSongs = query.subquery(UUID.class);
-                var albumContainsRoot = albumsWithEnoughSongs.from(AlbumContainsRead.class);
-
-                albumsWithEnoughSongs.select(albumContainsRoot.get("albumId"))
-                        .groupBy(albumContainsRoot.get("albumId"))
-                        .having(criteriaBuilder.ge(criteriaBuilder.count(albumContainsRoot), (long) filters.getMinSongs()));
-
-                predicates.add(root.get("id").in(albumsWithEnoughSongs));
-                log.trace("Added filter songCount >= {}", filters.getMinSongs());
             }
 
             return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
