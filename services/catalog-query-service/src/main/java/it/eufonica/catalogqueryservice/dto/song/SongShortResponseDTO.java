@@ -1,7 +1,9 @@
 package it.eufonica.catalogqueryservice.dto.song;
 
+import it.eufonica.catalogqueryservice.dto.artist.ArtistShortResponseDTO;
 import lombok.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @AllArgsConstructor @NoArgsConstructor
@@ -20,4 +22,6 @@ public class SongShortResponseDTO {
     private Integer amountLikes = 0;
 
     private UUID artistOwnerId;
+
+    private List<ArtistShortResponseDTO> creditedArtists;
 }

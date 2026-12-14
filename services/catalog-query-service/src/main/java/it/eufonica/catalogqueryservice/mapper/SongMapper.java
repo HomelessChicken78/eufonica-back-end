@@ -21,5 +21,6 @@ public interface SongMapper {
     @Mapping(target = "creditedArtistsIds", ignore = true)
     SongFullResponseDTO toEntity(SongRead songRead);
 
+    @Mapping(target = "creditedArtists", ignore = true)
     SongShortResponseDTO toShortResponse(SongRead songRead);
 }

@@ -6,10 +6,13 @@ import it.eufonica.catalogqueryservice.dto.song.*;
 import it.eufonica.exception.CommonErrorReason;
 import it.eufonica.exception.client.BadRequestException;
 import it.eufonica.exception.client.NotFoundException;
+import it.eufonica.catalogqueryservice.dto.artist.ArtistShortResponseDTO;
+import it.eufonica.catalogqueryservice.mapper.ArtistMapper;
 import it.eufonica.catalogqueryservice.mapper.SongMapper;
 import it.eufonica.catalogqueryservice.model.ArtistRead;
 import it.eufonica.catalogqueryservice.model.SongCreditRead;
 import it.eufonica.catalogqueryservice.model.SongRead;
+import it.eufonica.catalogqueryservice.repository.ArtistRepository;
 import it.eufonica.catalogqueryservice.repository.SongCreditRepository;
 import it.eufonica.catalogqueryservice.repository.SongRepository;
 import it.eufonica.security.CurrentCallerProvider;
@@ -34,6 +37,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @RequiredArgsConstructor @Slf4j
@@ -41,7 +45,9 @@ import java.util.UUID;
 public class SongQueryServiceImpl implements SongQueryService {
     private final SongRepository songRepository;
     private final SongCreditRepository songCreditRepository;
+    private final ArtistRepository artistRepository;
     private final SongMapper songMapper;
+    private final ArtistMapper artistMapper;
     private final CurrentCallerProvider currentCaller;
     private final S3Presigner s3Presigner;
 
@@ -150,6 +156,25 @@ public class SongQueryServiceImpl implements SongQueryService {
         };
     }
 
+    /**
+     * Resolves the short details (id, name) of every artist credited on the given song.
+     * <p>Relies on the Persistence Context to avoid duplicate ArtistRead fetches when the
+     * same artist is credited on multiple songs within the same transaction.</p>
+     *
+     * @param songId The song to find the credited artists for
+     *
+     * @return The short details of every artist credited on the song
+     */
+    private List<ArtistShortResponseDTO> findCreditedArtists(UUID songId) {
+        List<UUID> artistIds = songCreditRepository.findBySongId(songId).stream()
+                .map(SongCreditRead::getArtistId)
+                .toList();
+
+        return artistRepository.findAllById(artistIds).stream()
+                .map(artistMapper::toShortResponse)
+                .toList();
+    }
+
     @Override
     @Cacheable(value = "songs", key = "#songId")
     public SongFullResponseDTO findSongById(UUID songId) {
@@ -186,7 +211,11 @@ public class SongQueryServiceImpl implements SongQueryService {
         Page<SongRead> results = songRepository.findAll(spec, PageRequest.of(pageNumber - 1, pageSize, toSorting(sortOrder)));
 
         List<SongShortResponseDTO> content = results.stream()
-                .map((songMapper::toShortResponse))
+                .map((songRead) -> {
+                    SongShortResponseDTO response = songMapper.toShortResponse(songRead);
+                    response.setCreditedArtists(findCreditedArtists(songRead.getId()));
+                    return response;
+                })
                 .toList();
 
         return PageResponseDTO.<SongShortResponseDTO>builder()
