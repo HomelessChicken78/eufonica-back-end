@@ -58,7 +58,7 @@ public class AlbumController {
             @ApiResponse(responseCode = "200", description = "Albums matching the given filters, paginated."),
             @ApiResponse(responseCode = "400", description = "minSongs is negative, or pageNumber or pageSize is less than 1 (reason: INVALID_PAGINATION_PARAMETER for the latter two).",
                     content = @Content(schema = @Schema(oneOf = {ValidationErrorResponseDTO.class, GeneralErrorResponseDTO.class}))),
-            @ApiResponse(responseCode = "403", description = "Caller has no artist affiliation (reason: NOT_AN_ARTIST).",
+            @ApiResponse(responseCode = "403", description = "Caller is not a USER (reason: NOT_AN_USER) or has no artist affiliation (reason: NOT_AN_ARTIST).",
                     content = @Content(schema = @Schema(implementation = GeneralErrorResponseDTO.class)))
     })
     @GetMapping(path = "/me", produces = APPLICATION_JSON_VALUE)

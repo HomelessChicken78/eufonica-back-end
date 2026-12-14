@@ -4,6 +4,7 @@ import it.eufonica.catalogqueryservice.dto.album.AlbumFullResponseDTO;
 import it.eufonica.catalogqueryservice.dto.album.AlbumSearchFiltersDTO;
 import it.eufonica.catalogqueryservice.dto.album.AlbumShortResponseDTO;
 import it.eufonica.catalogqueryservice.security.ArtistAccessGuard;
+import it.eufonica.security.CurrentCallerProvider;
 import it.eufonica.web.dto.PageResponseDTO;
 import it.eufonica.exception.CommonErrorReason;
 import it.eufonica.exception.client.BadRequestException;
@@ -43,6 +44,7 @@ public class AlbumQueryServiceImpl implements AlbumQueryService {
     private final AlbumContainsRepository albumContainsRepository;
     private final AlbumMapper albumMapper;
     private final ArtistAccessGuard accessGuard;
+    private final CurrentCallerProvider currentCaller;
 
     @Value("${ALBUM_PAGE_MAX_SIZE:50}")
     private Integer maxPageSize;
@@ -197,6 +199,7 @@ public class AlbumQueryServiceImpl implements AlbumQueryService {
             throw new BadRequestException("pageSize must be greater than or equal to 1.", CommonErrorReason.INVALID_PAGINATION_PARAMETER);
         pageSize = pageSize > maxPageSize ? maxPageSize : pageSize;
 
+        currentCaller.requireUser();
         UUID artistId = accessGuard.requireArtist();
 
         Specification<AlbumRead> spec = buildSpecification(filters, artistId);
