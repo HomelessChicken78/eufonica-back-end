@@ -41,7 +41,7 @@ public class AlbumQueryServiceImpl implements AlbumQueryService {
     @Value("${ALBUM_PAGE_MAX_SIZE:50}")
     private Integer maxPageSize;
 
-    private Specification<AlbumRead> buildSpecification(AlbumSearchFiltersDTO filters) {
+    private Specification<AlbumRead> buildSpecification(AlbumSearchFiltersDTO filters, String artistName) {
         return ((root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
 
@@ -60,8 +60,8 @@ public class AlbumQueryServiceImpl implements AlbumQueryService {
             }
 
             // Artist name
-            if (filters.getArtistName() != null) {
-                String escapedArtistName = filters.getArtistName()
+            if (artistName != null) {
+                String escapedArtistName = artistName
                         .replace("\\", "\\\\")
                         .replace("%", "\\%")
                         .replace("_", "\\_");
@@ -127,7 +127,7 @@ public class AlbumQueryServiceImpl implements AlbumQueryService {
 
     @Override
     @Cacheable("album-search")
-    public PageResponseDTO<AlbumShortResponseDTO> searchAlbums(AlbumSearchFiltersDTO filters,
+    public PageResponseDTO<AlbumShortResponseDTO> searchAlbums(AlbumSearchFiltersDTO filters, String artistName,
                                                                Integer pageNumber, Integer pageSize) {
         if (pageNumber == null || pageNumber < 1)
             throw new BadRequestException("pageNumber must be greater than or equal to 1.", CommonErrorReason.INVALID_PAGINATION_PARAMETER);
@@ -135,7 +135,7 @@ public class AlbumQueryServiceImpl implements AlbumQueryService {
             throw new BadRequestException("pageSize must be greater than or equal to 1.", CommonErrorReason.INVALID_PAGINATION_PARAMETER);
         pageSize = pageSize > maxPageSize ? maxPageSize : pageSize;
 
-        Specification<AlbumRead> spec = buildSpecification(filters);
+        Specification<AlbumRead> spec = buildSpecification(filters, artistName);
         Page<AlbumRead> results = albumRepository.findAll(spec, PageRequest.of(pageNumber - 1, pageSize));
 
         List<AlbumShortResponseDTO> content = results.stream()

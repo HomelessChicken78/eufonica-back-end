@@ -22,10 +22,11 @@ public interface AlbumQueryService {
      * Searches albums matching the given filters.
      *
      * @param filters the search filters to use
+     * @param artistName Case-insensitive substring match against the name of any artist linked to the album
      * @param pageNumber the page number to get (starts from 1)
      * @param pageSize the requested page size, with a maximum configured
      * @return the paginated search result
      */
-    PageResponseDTO<AlbumShortResponseDTO> searchAlbums(AlbumSearchFiltersDTO filters,
+    PageResponseDTO<AlbumShortResponseDTO> searchAlbums(AlbumSearchFiltersDTO filters, String artistName,
                                                         Integer pageNumber, Integer pageSize);
 }

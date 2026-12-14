@@ -45,10 +45,11 @@ public class AlbumController {
     @GetMapping(produces = APPLICATION_JSON_VALUE)
     public PageResponseDTO<AlbumShortResponseDTO> searchAlbums(
             @ModelAttribute @Valid AlbumSearchFiltersDTO filters,
+            @RequestParam(required = false) String artistName, // Case-insensitive substring match against the name of any artist linked to the album.
             @RequestParam(defaultValue = "1") Integer pageNumber,
             @RequestParam(defaultValue = "${ALBUM_PAGE_DEFAULT_SIZE:10}") Integer pageSize
     ) {
-        PageResponseDTO<AlbumShortResponseDTO> result = albumQueryService.searchAlbums(filters, pageNumber, pageSize);
+        PageResponseDTO<AlbumShortResponseDTO> result = albumQueryService.searchAlbums(filters, artistName, pageNumber, pageSize);
         log.debug("Album searched: found {} results (page {}/{}).", result.getTotalElements(), pageNumber, result.getTotalPages());
         return result;
     }
