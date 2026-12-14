@@ -190,7 +190,6 @@ public class AlbumQueryServiceImpl implements AlbumQueryService {
     }
 
     @Override
-    @Cacheable("album-search-own")
     public PageResponseDTO<AlbumShortResponseDTO> searchOwnAlbums(AlbumSearchFiltersDTO filters, Integer pageNumber, Integer pageSize) {
         if (pageNumber == null || pageNumber < 1)
             throw new BadRequestException("pageNumber must be greater than or equal to 1.", CommonErrorReason.INVALID_PAGINATION_PARAMETER);
