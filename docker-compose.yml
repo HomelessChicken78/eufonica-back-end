@@ -94,10 +94,9 @@ services:
       - ENGAGEMENT_SERVICE=http://engagement:8080/api
       - AWS_REGION=${AWS_REGION}
       - COGNITO_USER_POOL_ID=${COGNITO_USER_POOL_ID}
-    ports:
-      - "8080:8080"
     networks:
       - eufonica-backend
+      - eufonica-net
 
   auth:
     build: ./services/auth-service
@@ -242,6 +241,8 @@ services:
 
 networks:
   eufonica-backend:
+  eufonica-frontend:
+  eufonica-net:
 
 volumes:
   eufonica_postgres_data:
