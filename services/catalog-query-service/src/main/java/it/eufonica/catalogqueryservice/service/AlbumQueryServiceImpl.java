@@ -3,6 +3,7 @@ package it.eufonica.catalogqueryservice.service;
 import it.eufonica.catalogqueryservice.dto.album.AlbumFullResponseDTO;
 import it.eufonica.catalogqueryservice.dto.album.AlbumSearchFiltersDTO;
 import it.eufonica.catalogqueryservice.dto.album.AlbumShortResponseDTO;
+import it.eufonica.catalogqueryservice.repository.ArtistRepository;
 import it.eufonica.catalogqueryservice.security.ArtistAccessGuard;
 import it.eufonica.security.CurrentCallerProvider;
 import it.eufonica.web.dto.PageResponseDTO;
@@ -32,9 +33,8 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @RequiredArgsConstructor @Slf4j
 @Service @Transactional
@@ -45,6 +45,7 @@ public class AlbumQueryServiceImpl implements AlbumQueryService {
     private final AlbumMapper albumMapper;
     private final ArtistAccessGuard accessGuard;
     private final CurrentCallerProvider currentCaller;
+    private final ArtistRepository artistRepository;
 
     @Value("${ALBUM_PAGE_MAX_SIZE:50}")
     private Integer maxPageSize;
@@ -163,6 +164,48 @@ public class AlbumQueryServiceImpl implements AlbumQueryService {
         }
 
         return response;
+    }
+
+    private boolean hasKnownArtistName(ArtAlbumRead link, Map<UUID, String> artistNameById) {
+        return artistNameById.containsKey(link.getArtistId());
+    }
+
+    private String artistNameOf(ArtAlbumRead link, Map<UUID, String> artistNameById) {
+        return artistNameById.get(link.getArtistId());
+    }
+
+    /**
+     * Adds the missing field {@code artistNames} to each {@code AlbumShortResponseDTO}
+     * in the given list
+     *
+     * @param albums The albums to add the field artistNames to
+     * @return A list of dto with the artist names for each album in {@code albums}
+     */
+    private List<AlbumShortResponseDTO> enrichAlbumShort(List<AlbumShortResponseDTO> albums) {
+        Set<UUID> albumIds = albums.stream()
+                .map(AlbumShortResponseDTO::getId)
+                .collect(Collectors.toSet());
+
+        List<ArtAlbumRead> artAlbumLinks = artAlbumRepository.findByAlbumIdIn(albumIds);
+
+        Map<UUID, String> artistNameById = artistRepository.findAllById(
+                        artAlbumLinks.stream()
+                                .map(ArtAlbumRead::getArtistId)
+                                .collect(Collectors.toSet())
+                )
+                .stream()
+                .collect(Collectors.toMap(ArtistRead::getId, ArtistRead::getName));
+
+        Map<UUID, Set<String>> artistNamesByAlbum = artAlbumLinks.stream()
+                .filter(link -> hasKnownArtistName(link, artistNameById))
+                .collect(Collectors.groupingBy(
+                        ArtAlbumRead::getAlbumId,
+                        Collectors.mapping(link -> artistNameOf(link, artistNameById), Collectors.toSet()))
+                );
+
+        albums.forEach(album -> album.setArtistNames(
+                artistNamesByAlbum.getOrDefault(album.getId(), Set.of())));
+        return albums;
     }
 
     @Override
