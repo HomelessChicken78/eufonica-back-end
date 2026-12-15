@@ -221,9 +221,11 @@ public class AlbumQueryServiceImpl implements AlbumQueryService {
         Specification<AlbumRead> spec = buildSpecification(filters, artistName);
         Page<AlbumRead> results = albumRepository.findAll(spec, PageRequest.of(pageNumber - 1, pageSize));
 
-        List<AlbumShortResponseDTO> content = results.stream()
-                .map((albumMapper::toShortResponse))
-                .toList();
+        List<AlbumShortResponseDTO> content =  enrichAlbumShort(
+                results.stream()
+                    .map((albumMapper::toShortResponse))
+                    .toList()
+        );
 
         return PageResponseDTO.<AlbumShortResponseDTO>builder()
                 .content(content)
@@ -248,9 +250,11 @@ public class AlbumQueryServiceImpl implements AlbumQueryService {
         Specification<AlbumRead> spec = buildSpecification(filters, artistId);
         Page<AlbumRead> results = albumRepository.findAll(spec, PageRequest.of(pageNumber - 1, pageSize));
 
-        List<AlbumShortResponseDTO> content = results.stream()
-                .map((albumMapper::toShortResponse))
-                .toList();
+        List<AlbumShortResponseDTO> content = enrichAlbumShort(
+                results.stream()
+                    .map((albumMapper::toShortResponse))
+                    .toList()
+        );
 
         return PageResponseDTO.<AlbumShortResponseDTO>builder()
                 .content(content)
