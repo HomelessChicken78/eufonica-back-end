@@ -239,6 +239,14 @@ services:
     networks:
       - eufonica-backend
 
+  front-end:
+    build: ${FRONTEND_PATH:-../frontend}
+    container_name: eufonica_frontend
+    ports:
+      - ${FRONTEND_PORT:-4200}:80
+    networks:
+      - eufonica-net
+
 networks:
   eufonica-backend:
   eufonica-frontend:
