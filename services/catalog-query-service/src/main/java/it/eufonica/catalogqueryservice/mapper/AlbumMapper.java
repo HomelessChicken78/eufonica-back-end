@@ -20,6 +20,7 @@ public interface AlbumMapper {
     @Mapping(target = "artistIds", ignore = true)
     AlbumFullResponseDTO toFullResponse(AlbumRead entity);
 
+    @Mapping(target = "artistNames", ignore = true)
     AlbumShortResponseDTO toShortResponse(AlbumRead entity);
 
     @Mapping(target = "pubDate", ignore = true)
