@@ -3,6 +3,8 @@ package it.eufonica.catalogqueryservice.dto.album;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 @AllArgsConstructor @NoArgsConstructor
@@ -14,4 +16,7 @@ public class AlbumShortResponseDTO {
     private String name;
 
     private LocalDate originalReleaseDate;
+
+    @Builder.Default
+    private Set<String> artistNames = new HashSet<>();
 }
