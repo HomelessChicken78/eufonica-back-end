@@ -97,6 +97,8 @@ services:
     networks:
       - eufonica-backend
       - eufonica-net
+    ports:
+      - "8080:8080"
 
   auth:
     build: ./services/auth-service
