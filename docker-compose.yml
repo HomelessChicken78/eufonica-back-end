@@ -96,7 +96,6 @@ services:
       - COGNITO_USER_POOL_ID=${COGNITO_USER_POOL_ID}
     networks:
       - eufonica-backend
-      - eufonica-net
     ports:
       - "8080:8080"
 
@@ -247,12 +246,11 @@ services:
     ports:
       - ${FRONTEND_PORT:-4200}:80
     networks:
-      - eufonica-net
+      - eufonica-frontend
 
 networks:
   eufonica-backend:
   eufonica-frontend:
-  eufonica-net:
 
 volumes:
   eufonica_postgres_data:
